@@ -60,17 +60,14 @@ export const PatchCableEdge: React.FC<EdgeProps> = ({
       onMouseLeave={() => setHovered(false)}
       className="cursor-pointer"
     >
-      {/* Wide invisible hit target for easy hovering and clicking */}
-      <path d={path} fill="none" stroke="transparent" strokeWidth={20} />
-
-      {/* Subtle drop shadow behind cable */}
+      {/* Soft drop shadow onto module faceplates underneath */}
       <path
         d={path}
         fill="none"
-        stroke="rgba(0, 0, 0, 0.55)"
-        strokeWidth={active ? 8 : 6.5}
+        stroke="rgba(0, 0, 0, 0.58)"
+        strokeWidth={active ? 8 : 6.2}
         strokeLinecap="round"
-        transform="translate(0, 4)"
+        transform="translate(0, 5)"
         style={{ pointerEvents: 'none' }}
       />
 
@@ -79,20 +76,21 @@ export const PatchCableEdge: React.FC<EdgeProps> = ({
         d={path}
         fill="none"
         stroke="#0a0d13"
-        strokeWidth={active ? 6.8 : 5.6}
+        strokeWidth={active ? 6.6 : 5.4}
         strokeLinecap="round"
-        style={{ pointerEvents: 'none' }}
+        style={{ opacity: active ? 0.98 : 0.84, pointerEvents: 'none' }}
       />
 
-      {/* Core signal-colored patch cable */}
+      {/* Core signal-colored patch cable (compact 12px hit width so nearby knobs/jacks stay accessible) */}
       <BaseEdge
         id={id}
         path={path}
+        interactionWidth={12}
         style={{
           stroke: color,
           strokeWidth: active ? 4 : 3.1,
           strokeLinecap: 'round',
-          opacity: active ? 1 : 0.88,
+          opacity: active ? 1 : 0.82,
           filter: active ? `drop-shadow(0 0 6px ${color})` : undefined,
         }}
       />
@@ -106,13 +104,29 @@ export const PatchCableEdge: React.FC<EdgeProps> = ({
           strokeWidth={1.5}
           strokeLinecap="round"
           className="xr-cable-flow"
-          style={{ opacity: active ? 0.85 : 0.42, pointerEvents: 'none' }}
+          style={{ opacity: active ? 0.85 : 0.4, pointerEvents: 'none' }}
         />
       )}
 
-      {/* Plug collar dots at both ends */}
-      <circle cx={sourceX} cy={sourceY} r={3.6} fill={color} stroke="#0b0d11" strokeWidth={1.2} />
-      <circle cx={targetX} cy={targetY} r={3.6} fill={color} stroke="#0b0d11" strokeWidth={1.2} />
+      {/* Plug collar dots at both ends (non-blocking so stacked cables can still grab the jack) */}
+      <circle
+        cx={sourceX}
+        cy={sourceY}
+        r={3.8}
+        fill={color}
+        stroke="#0b0d11"
+        strokeWidth={1.3}
+        style={{ pointerEvents: 'none' }}
+      />
+      <circle
+        cx={targetX}
+        cy={targetY}
+        r={3.8}
+        fill={color}
+        stroke="#0b0d11"
+        strokeWidth={1.3}
+        style={{ pointerEvents: 'none' }}
+      />
 
       {/* One-click unplug pill when hovered or selected */}
       {active && (

@@ -38,6 +38,25 @@
   background-color: #0b0d11 !important;
 }
 
+/* Layer patch cables in front of module faceplates (like physical Eurorack wires) */
+.react-flow__nodes {
+  position: relative;
+  z-index: 1 !important;
+}
+
+.react-flow__edges {
+  z-index: 10 !important;
+  pointer-events: none;
+}
+
+.react-flow__edgelabel-renderer {
+  z-index: 20 !important;
+}
+
+svg.react-flow__connectionline {
+  z-index: 30 !important;
+}
+
 .react-flow__node {
   padding: 0 !important;
   border: none !important;
