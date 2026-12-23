@@ -1,0 +1,171 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --bg-rack: #0b0d11;
+    --bg-module: #151922;
+    --bg-module-header: #1c222e;
+    --border-module: #2a3242;
+    --signal-audio: #f59e0b;
+    --signal-cv: #06b6d4;
+    --signal-gate: #ec4899;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background-color: var(--bg-rack);
+    user-select: none;
+  }
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* React Flow hardware rack overrides */
+.react-flow {
+  background-color: #0b0d11 !important;
+}
+
+.react-flow__node {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+}
+
+.react-flow__node.selected .xr-module-shell {
+  border-color: #f59e0b !important;
+  box-shadow:
+    0 0 0 1px rgba(245, 158, 11, 0.55),
+    0 18px 36px -10px rgba(0, 0, 0, 0.85) !important;
+}
+
+.react-flow__handle {
+  border: none !important;
+  background: transparent !important;
+}
+
+.xr-jack-handle {
+  width: 4px !important;
+  height: 4px !important;
+  min-width: 4px !important;
+  min-height: 4px !important;
+  left: 50% !important;
+  right: auto !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  cursor: crosshair !important;
+}
+
+.xr-jack-handle::after {
+  content: '';
+  position: absolute;
+  inset: -11px;
+  border-radius: 9999px;
+}
+
+.react-flow__controls {
+  background: #151922 !important;
+  border: 1px solid #2a3242 !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+}
+
+.react-flow__controls-button {
+  background: #151922 !important;
+  border-bottom: 1px solid #2a3242 !important;
+  fill: #94a3b8 !important;
+  color: #94a3b8 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #1e2432 !important;
+  fill: #f8fafc !important;
+}
+
+.react-flow__minimap {
+  background-color: #10131a !important;
+  border: 1px solid #2a3242 !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d1016;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a3242;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3d485e;
+}
+
+/* Hardware screw accent */
+.xr-screw {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #525e75, #1e2430 75%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 1px 1px rgba(0, 0, 0, 0.8);
+  position: relative;
+}
+
+.xr-screw::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  right: 1px;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.65);
+  transform: translateY(-50%) rotate(-32deg);
+}
+
+/* Subtle metallic rack faceplate texture */
+.xr-module-shell {
+  background: linear-gradient(180deg, #191e29 0%, #131720 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 28px -8px rgba(0, 0, 0, 0.78);
+}
+
+@keyframes cablePulse {
+  0% {
+    stroke-dashoffset: 28;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.xr-cable-flow {
+  stroke-dasharray: 4 10;
+  animation: cablePulse 1.1s linear infinite;
+}
