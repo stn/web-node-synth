@@ -233,13 +233,6 @@ export const PatchCanvas: React.FC = () => {
         </div>
       )}
 
-      {/* Bottom hint strip */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-slate-800/90 bg-[#121620]/90 px-3.5 py-1 text-[11px] text-slate-400 shadow-lg backdrop-blur">
-        <span className="text-slate-200">端子ドラッグ</span>で接続 ・{' '}
-        <span className="text-slate-200">ツマミ上下ドラッグ</span>（Shift: 微調整 / ダブルクリック: 初期化）・{' '}
-        <span className="text-slate-200">Ctrl+S / O</span>でJSON保存・読込
-      </div>
-
       {/* Transient toast notifications */}
       {toastMessage && (
         <div className="pointer-events-none absolute top-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-amber-500/40 bg-[#171c27]/95 px-4 py-2 text-xs font-medium text-amber-200 shadow-2xl backdrop-blur">

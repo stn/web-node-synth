@@ -30,12 +30,7 @@ export const JackHandle: React.FC<JackHandleProps> = ({ port, connected }) => {
   const colors = SIGNAL_COLORS[port.type];
 
   const socket = (
-    <div
-      className="relative flex h-6 w-6 items-center justify-center rounded-full transition-transform hover:scale-110"
-      title={`${port.label} (${port.type.toUpperCase()} ${isInput ? 'IN' : 'OUT'})${
-        port.description ? ` — ${port.description}` : ''
-      }`}
-    >
+    <div className="relative flex h-6 w-6 items-center justify-center rounded-full transition-transform hover:scale-110">
       {/* Metallic 3.5mm hex/ring bezel */}
       <div
         className="flex h-[20px] w-[20px] items-center justify-center rounded-full border-[1.8px] bg-[#1b2230] shadow-inner"

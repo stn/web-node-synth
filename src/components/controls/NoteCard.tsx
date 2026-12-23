@@ -1,4 +1,4 @@
-import { StickyNote, Trash2 } from 'lucide-react';
+import { StickyNote, X } from 'lucide-react';
 import React from 'react';
 import { clamp } from '../../audio/math';
 
@@ -53,6 +53,7 @@ const NOTE_SIZES = [
 
 interface NoteCardProps {
   id: string;
+  selected: boolean;
   title: string;
   text: string;
   colorIndex: number;
@@ -66,6 +67,7 @@ interface NoteCardProps {
 
 export const NoteCard: React.FC<NoteCardProps> = ({
   id,
+  selected,
   title,
   text,
   colorIndex,
@@ -106,17 +108,21 @@ export const NoteCard: React.FC<NoteCardProps> = ({
           />
         </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-          title="ノートを削除"
-          className="nodrag nopan shrink-0 cursor-pointer rounded p-0.5 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400"
-        >
-          <Trash2 className="h-3 w-3" />
-        </button>
+        <div className="flex h-4 w-4 shrink-0 items-center justify-center">
+          {selected && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove();
+              }}
+              title="ノートを削除"
+              className="nodrag nopan flex h-4 w-4 cursor-pointer items-center justify-center rounded text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Freeform editable note body */}
@@ -130,55 +136,57 @@ export const NoteCard: React.FC<NoteCardProps> = ({
         />
       </div>
 
-      {/* Compact color swatches & S/M/L size switcher */}
-      <div className="flex items-center justify-between border-t border-white/5 bg-black/25 px-2.5 py-1.5">
-        <div className="nodrag nopan flex items-center gap-1.5">
-          {NOTE_THEMES.map((t) => {
-            const active = t.id === theme.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                title={t.label}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onColorChange(t.id);
-                }}
-                className={`h-3 w-3 cursor-pointer rounded-full transition-transform ${
-                  active ? 'scale-125 ring-2 ring-white/80' : 'opacity-65 hover:scale-110 hover:opacity-100'
-                }`}
-                style={{ backgroundColor: t.accent }}
-              />
-            );
-          })}
-        </div>
+      {/* Compact color swatches & S/M/L size switcher (shown only when selected) */}
+      {selected && (
+        <div className="flex items-center justify-between border-t border-white/5 bg-black/25 px-2.5 py-1.5">
+          <div className="nodrag nopan flex items-center gap-1.5">
+            {NOTE_THEMES.map((t) => {
+              const active = t.id === theme.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  title={t.label}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onColorChange(t.id);
+                  }}
+                  className={`h-3 w-3 cursor-pointer rounded-full transition-transform ${
+                    active ? 'scale-125 ring-2 ring-white/80' : 'opacity-65 hover:scale-110 hover:opacity-100'
+                  }`}
+                  style={{ backgroundColor: t.accent }}
+                />
+              );
+            })}
+          </div>
 
-        <div className="nodrag nopan flex items-center gap-1">
-          {NOTE_SIZES.map((s) => {
-            const active = s.id === size.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSizeChange(s.id);
-                }}
-                className={`font-mono-tech cursor-pointer rounded px-1.5 py-0.5 text-[9px] font-bold transition ${
-                  active
-                    ? 'bg-white/20 text-white'
-                    : 'text-slate-400 hover:bg-white/10 hover:text-slate-200'
-                }`}
-              >
-                {s.label}
-              </button>
-            );
-          })}
-          <span className="font-mono-tech ml-1 text-[8px] tracking-widest text-slate-500 uppercase">
-            {id}
-          </span>
+          <div className="nodrag nopan flex items-center gap-1">
+            {NOTE_SIZES.map((s) => {
+              const active = s.id === size.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSizeChange(s.id);
+                  }}
+                  className={`font-mono-tech cursor-pointer rounded px-1.5 py-0.5 text-[9px] font-bold transition ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'text-slate-400 hover:bg-white/10 hover:text-slate-200'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+            <span className="font-mono-tech ml-1 text-[8px] tracking-widest text-slate-500 uppercase">
+              {id}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

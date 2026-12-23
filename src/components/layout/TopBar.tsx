@@ -5,7 +5,6 @@ import {
   Power,
   Redo2,
   RotateCcw,
-  Sparkles,
   Undo2,
   Upload,
   Volume2,
@@ -85,21 +84,9 @@ export const TopBar: React.FC = () => {
     <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800/90 bg-[#11151e] px-3.5 shadow-md">
       {/* Brand + Audio Power */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/40 bg-gradient-to-br from-amber-500/20 to-pink-500/20 shadow-inner">
-            <span className="font-mono-tech text-[11px] font-bold tracking-tighter text-amber-400">
-              WNS
-            </span>
-          </div>
-          <div className="hidden flex-col leading-tight sm:flex">
-            <span className="font-mono-tech text-sm font-bold tracking-wide text-slate-100">
-              WebNodeSynth
-            </span>
-            <span className="text-[9.5px] font-medium tracking-wider text-slate-400 uppercase">
-              Modular Node Synth
-            </span>
-          </div>
-        </div>
+        <span className="font-mono-tech text-sm font-bold tracking-wide text-slate-100">
+          WebNodeSynth
+        </span>
 
         <div className="h-6 w-px bg-slate-800" />
 
@@ -170,23 +157,20 @@ export const TopBar: React.FC = () => {
         <div className="h-5 w-px bg-slate-800" />
 
         {/* Starter Preset Selector */}
-        <div className="flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-          <select
-            id="preset-select"
-            aria-label="Starter Presets"
-            value={activePresetId}
-            onChange={(e) => handlePresetChange(e.target.value)}
-            className="max-w-[190px] cursor-pointer rounded-md border border-slate-700/90 bg-[#181e2a] px-2 py-1.5 text-xs font-medium text-slate-100 outline-none transition hover:border-slate-500 focus:border-amber-500"
-          >
-            {activePresetId === '' && <option value="">Custom Patch</option>}
-            {STARTER_PATCHES.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          id="preset-select"
+          aria-label="Starter Presets"
+          value={activePresetId}
+          onChange={(e) => handlePresetChange(e.target.value)}
+          className="max-w-[190px] cursor-pointer rounded-md border border-slate-700/90 bg-[#181e2a] px-2 py-1.5 text-xs font-medium text-slate-100 outline-none transition hover:border-slate-500 focus:border-amber-500"
+        >
+          {activePresetId === '' && <option value="">Custom Patch</option>}
+          {STARTER_PATCHES.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Right Controls: Master Volume + Meter + History + View */}

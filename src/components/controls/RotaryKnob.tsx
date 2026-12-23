@@ -111,10 +111,7 @@ export const RotaryKnob: React.FC<RotaryKnobProps> = ({
   };
 
   return (
-    <div
-      className="nodrag nopan flex flex-col items-center gap-0.5 select-none"
-      title={`${param.label}: 上下ドラッグで調整 (Shift: 微調整 / ダブルクリック: リセット)`}
-    >
+    <div className="nodrag nopan flex flex-col items-center gap-0.5 select-none">
       <span className="text-[9px] font-semibold tracking-wider text-slate-400 uppercase">
         {param.label}
       </span>

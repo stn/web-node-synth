@@ -1,5 +1,5 @@
 import type { NodeProps } from '@xyflow/react';
-import { Drum, Trash2, Zap } from 'lucide-react';
+import { Drum, X, Zap } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { audioEngine } from '../../audio/AudioEngine';
 import { semitoneToNoteName } from '../../audio/math';
@@ -45,7 +45,7 @@ const QuantizerNoteDisplay: React.FC<{ moduleId: string }> = ({ moduleId }) => {
   );
 };
 
-export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
+export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data, selected }) => {
   const moduleData = data as PatchModuleData;
   const def = MODULE_REGISTRY[moduleData.moduleType];
   const cat = CATEGORY_META[def.category];
@@ -97,6 +97,7 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
     return (
       <NoteCard
         id={id}
+        selected={Boolean(selected)}
         title={moduleData.title ?? 'Patch Note'}
         text={moduleData.text ?? ''}
         colorIndex={moduleData.params.color ?? 1}
@@ -137,18 +138,23 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
           >
             {cat.label.split(' ')[0]}
           </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              removeModule(id);
-            }}
-            title="モジュールを削除"
-            className="nodrag nopan cursor-pointer rounded p-0.5 text-slate-500 transition hover:bg-rose-500/20 hover:text-rose-400"
-          >
-            <Trash2 className="h-3 w-3" />
-          </button>
-          <span className="xr-screw" />
+          <div className="flex h-4 w-4 items-center justify-center">
+            {selected ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeModule(id);
+                }}
+                title="モジュールを削除"
+                className="nodrag nopan flex h-4 w-4 cursor-pointer items-center justify-center rounded text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <span className="xr-screw" />
+            )}
+          </div>
         </div>
       </div>
 
