@@ -30,7 +30,7 @@ export const ModulePalette: React.FC = () => {
   }, [query]);
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>, type: ModuleType) => {
-    e.dataTransfer.setData('application/xr-data-module', type);
+    e.dataTransfer.setData('application/web-node-synth-module', type);
     e.dataTransfer.effectAllowed = 'move';
   };
 

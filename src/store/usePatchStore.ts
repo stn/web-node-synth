@@ -10,6 +10,11 @@ import {
 import { create } from 'zustand';
 import { audioEngine } from '../audio/AudioEngine';
 import { validateConnection } from '../audio/graphValidation';
+import {
+  buildPatchFilename,
+  parseAndValidatePatchJson,
+  serializePatchToJson,
+} from '../audio/patchSerialization';
 import type {
   ModuleType,
   PatchEdgeData,
@@ -17,7 +22,6 @@ import type {
   PortType,
   SerializedEdge,
   SerializedNode,
-  StarterPatch,
 } from '../audio/types';
 import { STARTER_PATCHES } from '../presets/starterPatches';
 import { getDefaultParams, MODULE_REGISTRY } from '../registry/moduleRegistry';
@@ -28,7 +32,11 @@ export type SynthEdge = Edge<PatchEdgeData>;
 interface HistorySnapshot {
   nodes: SynthNode[];
   edges: SynthEdge[];
+  patchName: string;
 }
+
+const AUTOSAVE_STORAGE_KEY = 'web-node-synth:autosave:v1';
+const LEGACY_AUTOSAVE_STORAGE_KEY = 'xr-data:autosave:v1';
 
 function serializeNodes(nodes: SynthNode[]): SerializedNode[] {
   return nodes.map((n) => ({
@@ -51,8 +59,11 @@ function serializeEdges(edges: SynthEdge[]): SerializedEdge[] {
     }));
 }
 
-function hydratePreset(patch: StarterPatch): { nodes: SynthNode[]; edges: SynthEdge[] } {
-  const nodes: SynthNode[] = patch.nodes.map((n) => ({
+function hydrateSerializedPatch(
+  rawNodes: SerializedNode[],
+  rawEdges: SerializedEdge[],
+): { nodes: SynthNode[]; edges: SynthEdge[] } {
+  const nodes: SynthNode[] = rawNodes.map((n) => ({
     id: n.id,
     type: 'modular',
     position: { ...n.position },
@@ -63,11 +74,11 @@ function hydratePreset(patch: StarterPatch): { nodes: SynthNode[]; edges: SynthE
   }));
 
   const nodeTypeMap = new Map<string, ModuleType>();
-  for (const n of patch.nodes) {
+  for (const n of rawNodes) {
     nodeTypeMap.set(n.id, n.type);
   }
 
-  const edges: SynthEdge[] = patch.edges.map((e) => {
+  const edges: SynthEdge[] = rawEdges.map((e) => {
     const srcType = nodeTypeMap.get(e.source);
     const srcPort = srcType
       ? MODULE_REGISTRY[srcType].outputs.find((p) => p.id === e.sourceHandle)
@@ -87,8 +98,9 @@ function hydratePreset(patch: StarterPatch): { nodes: SynthNode[]; edges: SynthE
   return { nodes, edges };
 }
 
-function cloneSnapshot(nodes: SynthNode[], edges: SynthEdge[]): HistorySnapshot {
+function cloneSnapshot(nodes: SynthNode[], edges: SynthEdge[], patchName: string): HistorySnapshot {
   return {
+    patchName,
     nodes: nodes.map((n) => ({
       ...n,
       position: { ...n.position },
@@ -101,12 +113,75 @@ function cloneSnapshot(nodes: SynthNode[], edges: SynthEdge[]): HistorySnapshot 
   };
 }
 
+function loadInitialState(): {
+  nodes: SynthNode[];
+  edges: SynthEdge[];
+  activePresetId: string;
+  patchName: string;
+  masterVolume: number;
+} {
+  if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+    try {
+      const saved =
+        window.localStorage.getItem(AUTOSAVE_STORAGE_KEY) ??
+        window.localStorage.getItem(LEGACY_AUTOSAVE_STORAGE_KEY);
+      if (saved) {
+        const parsed = parseAndValidatePatchJson(saved, 'Saved Patch');
+        if (parsed.ok && parsed.patch.nodes.length > 0) {
+          const hydrated = hydrateSerializedPatch(parsed.patch.nodes, parsed.patch.edges);
+          const matchingPreset = STARTER_PATCHES.find((p) => p.name === parsed.patch.name);
+          return {
+            nodes: hydrated.nodes,
+            edges: hydrated.edges,
+            activePresetId: matchingPreset ? matchingPreset.id : '',
+            patchName: parsed.patch.name,
+            masterVolume: parsed.patch.masterVolume ?? 0.85,
+          };
+        }
+      }
+    } catch {
+      // Fall back cleanly to default starter patch
+    }
+  }
+
+  const defaultPatch = STARTER_PATCHES[0];
+  const hydrated = hydrateSerializedPatch(defaultPatch.nodes, defaultPatch.edges);
+  return {
+    nodes: hydrated.nodes,
+    edges: hydrated.edges,
+    activePresetId: defaultPatch.id,
+    patchName: defaultPatch.name,
+    masterVolume: 0.85,
+  };
+}
+
 let toastTimer: number | null = null;
+let autosaveTimer: number | null = null;
+
+function scheduleAutosave(nodes: SynthNode[], edges: SynthEdge[], patchName: string, masterVolume: number): void {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return;
+  if (autosaveTimer !== null) {
+    window.clearTimeout(autosaveTimer);
+  }
+  autosaveTimer = window.setTimeout(() => {
+    try {
+      const json = serializePatchToJson(serializeNodes(nodes), serializeEdges(edges), {
+        name: patchName,
+        masterVolume,
+      });
+      window.localStorage.setItem(AUTOSAVE_STORAGE_KEY, json);
+    } catch {
+      // Ignore storage quota errors
+    }
+    autosaveTimer = null;
+  }, 350);
+}
 
 interface PatchState {
   nodes: SynthNode[];
   edges: SynthEdge[];
   activePresetId: string;
+  patchName: string;
   audioRunning: boolean;
   audioError: string | null;
   masterVolume: number;
@@ -119,6 +194,7 @@ interface PatchState {
   toggleAudio: () => Promise<void>;
   ensureAudioRunning: () => Promise<void>;
   setMasterVolume: (value: number) => void;
+  setPatchName: (name: string) => void;
   setPcKeyboardEnabled: (enabled: boolean) => void;
   showToast: (message: string) => void;
 
@@ -130,6 +206,10 @@ interface PatchState {
   removeModule: (id: string) => void;
   removeEdge: (id: string) => void;
   setModuleParam: (moduleId: string, paramName: string, value: number) => void;
+
+  exportPatchJson: () => { filename: string; json: string };
+  downloadPatchJson: () => void;
+  importPatchJson: (rawText: string, fallbackName?: string) => { ok: boolean; error?: string };
 
   loadPreset: (presetId: string) => void;
   clearPatch: () => void;
@@ -146,22 +226,28 @@ interface PatchState {
   setAdsrManualGate: (moduleId: string, active: boolean) => void;
 }
 
-const initialHydrated = hydratePreset(STARTER_PATCHES[0]);
+const initialState = loadInitialState();
 
 export const usePatchStore = create<PatchState>((set, get) => {
   const pushHistory = () => {
-    const { nodes, edges, past } = get();
-    const nextPast = [...past.slice(-29), cloneSnapshot(nodes, edges)];
+    const { nodes, edges, patchName, past } = get();
+    const nextPast = [...past.slice(-29), cloneSnapshot(nodes, edges, patchName)];
     set({ past: nextPast, future: [] });
   };
 
+  const persistCurrent = () => {
+    const { nodes, edges, patchName, masterVolume } = get();
+    scheduleAutosave(nodes, edges, patchName, masterVolume);
+  };
+
   return {
-    nodes: initialHydrated.nodes,
-    edges: initialHydrated.edges,
-    activePresetId: STARTER_PATCHES[0].id,
+    nodes: initialState.nodes,
+    edges: initialState.edges,
+    activePresetId: initialState.activePresetId,
+    patchName: initialState.patchName,
     audioRunning: false,
     audioError: null,
-    masterVolume: 0.85,
+    masterVolume: initialState.masterVolume,
     toastMessage: null,
     pcKeyboardEnabled: true,
     activeNotes: {},
@@ -176,16 +262,17 @@ export const usePatchStore = create<PatchState>((set, get) => {
       toastTimer = window.setTimeout(() => {
         set({ toastMessage: null });
         toastTimer = null;
-      }, 3200);
+      }, 3600);
     },
 
     toggleAudio: async () => {
-      const { audioRunning, nodes, edges } = get();
+      const { audioRunning, nodes, edges, masterVolume } = get();
       try {
         if (audioRunning) {
           await audioEngine.stop();
           set({ audioRunning: false, audioError: null });
         } else {
+          audioEngine.setGlobalMasterVolume(masterVolume);
           await audioEngine.start(serializeNodes(nodes), serializeEdges(edges));
           set({ audioRunning: true, audioError: null });
         }
@@ -204,6 +291,12 @@ export const usePatchStore = create<PatchState>((set, get) => {
     setMasterVolume: (value: number) => {
       set({ masterVolume: value });
       audioEngine.setGlobalMasterVolume(value);
+      persistCurrent();
+    },
+
+    setPatchName: (name: string) => {
+      set({ patchName: name, activePresetId: '' });
+      persistCurrent();
     },
 
     setPcKeyboardEnabled: (enabled: boolean) => {
@@ -231,6 +324,9 @@ export const usePatchStore = create<PatchState>((set, get) => {
       }
 
       set({ nodes: nextNodes, edges: nextEdges });
+      if (hasRemoval || changes.some((c) => c.type === 'position' && c.dragging === false)) {
+        persistCurrent();
+      }
     },
 
     onEdgesChange: (changes) => {
@@ -247,6 +343,9 @@ export const usePatchStore = create<PatchState>((set, get) => {
         }
       }
       set({ edges: applyEdgeChanges(changes, get().edges) });
+      if (removedIds.length > 0) {
+        persistCurrent();
+      }
     },
 
     onConnect: (connection) => {
@@ -300,6 +399,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
         target: connection.target,
         targetHandle: connection.targetHandle,
       });
+      persistCurrent();
     },
 
     addModule: (type, position) => {
@@ -312,7 +412,6 @@ export const usePatchStore = create<PatchState>((set, get) => {
       const id = `${type}-${counter}`;
       const params = getDefaultParams(type);
 
-      // Compute neat cascading fallback position if not dropped via DnD
       const pos = position ?? {
         x: 160 + ((existing.length * 44) % 440),
         y: 110 + ((existing.length * 36) % 280),
@@ -330,6 +429,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
 
       set({ nodes: [...existing, newNode] });
       audioEngine.addModule(id, type, params);
+      persistCurrent();
       return id;
     },
 
@@ -340,6 +440,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
         nodes: state.nodes.filter((n) => n.id !== id),
         edges: state.edges.filter((e) => e.source !== id && e.target !== id),
       }));
+      persistCurrent();
     },
 
     removeEdge: (id) => {
@@ -348,6 +449,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
       set((state) => ({
         edges: state.edges.filter((e) => e.id !== id),
       }));
+      persistCurrent();
     },
 
     setModuleParam: (moduleId, paramName, value) => {
@@ -367,6 +469,66 @@ export const usePatchStore = create<PatchState>((set, get) => {
           };
         }),
       }));
+      persistCurrent();
+    },
+
+    exportPatchJson: () => {
+      const { nodes, edges, patchName, masterVolume } = get();
+      const json = serializePatchToJson(serializeNodes(nodes), serializeEdges(edges), {
+        name: patchName,
+        masterVolume,
+      });
+      const filename = buildPatchFilename(patchName);
+      return { filename, json };
+    },
+
+    downloadPatchJson: () => {
+      const { filename, json } = get().exportPatchJson();
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      get().showToast(`パッチを「${filename}」として保存しました`);
+    },
+
+    importPatchJson: (rawText, fallbackName) => {
+      const result = parseAndValidatePatchJson(rawText, fallbackName ?? 'Imported Patch');
+      if (!result.ok) {
+        get().showToast(result.error);
+        return { ok: false, error: result.error };
+      }
+
+      pushHistory();
+      const { patch, warnings } = result;
+      const hydrated = hydrateSerializedPatch(patch.nodes, patch.edges);
+      const nextMasterVol = patch.masterVolume ?? get().masterVolume;
+
+      set({
+        nodes: hydrated.nodes,
+        edges: hydrated.edges,
+        patchName: patch.name,
+        activePresetId: '',
+        masterVolume: nextMasterVol,
+        activeNotes: {},
+      });
+
+      audioEngine.setGlobalMasterVolume(nextMasterVol);
+      if (get().audioRunning) {
+        audioEngine.syncGraph(serializeNodes(hydrated.nodes), serializeEdges(hydrated.edges));
+      }
+      persistCurrent();
+
+      const warningNote =
+        warnings.length > 0 ? `（無効項目 ${warnings.length} 件を自動スキップ）` : '';
+      get().showToast(
+        `パッチ「${patch.name}」を読み込みました（${hydrated.nodes.length} モジュール / ${hydrated.edges.length} ケーブル）${warningNote}`,
+      );
+      return { ok: true };
     },
 
     loadPreset: (presetId) => {
@@ -374,12 +536,13 @@ export const usePatchStore = create<PatchState>((set, get) => {
       if (!preset) return;
 
       pushHistory();
-      const { nodes, edges } = hydratePreset(preset);
-      set({ nodes, edges, activePresetId: presetId, activeNotes: {} });
+      const { nodes, edges } = hydrateSerializedPatch(preset.nodes, preset.edges);
+      set({ nodes, edges, activePresetId: presetId, patchName: preset.name, activeNotes: {} });
 
       if (get().audioRunning) {
         audioEngine.syncGraph(serializeNodes(nodes), serializeEdges(edges));
       }
+      persistCurrent();
       get().showToast(`プリセット「${preset.name}」を読み込みました`);
     },
 
@@ -394,24 +557,32 @@ export const usePatchStore = create<PatchState>((set, get) => {
           params: getDefaultParams('audioOut'),
         },
       };
-      set({ nodes: [outNode], edges: [], activePresetId: '', activeNotes: {} });
+      set({
+        nodes: [outNode],
+        edges: [],
+        activePresetId: '',
+        patchName: 'Untitled Patch',
+        activeNotes: {},
+      });
       if (get().audioRunning) {
         audioEngine.syncGraph(serializeNodes([outNode]), []);
       }
+      persistCurrent();
       get().showToast('キャンバスをクリアしました（Master Out を残しています）');
     },
 
     undo: () => {
-      const { past, nodes, edges, future } = get();
+      const { past, nodes, edges, patchName, future } = get();
       if (past.length === 0) return;
 
       const prev = past[past.length - 1];
       const nextPast = past.slice(0, -1);
-      const nextFuture = [cloneSnapshot(nodes, edges), ...future.slice(0, 29)];
+      const nextFuture = [cloneSnapshot(nodes, edges, patchName), ...future.slice(0, 29)];
 
       set({
         nodes: prev.nodes,
         edges: prev.edges,
+        patchName: prev.patchName,
         past: nextPast,
         future: nextFuture,
       });
@@ -419,19 +590,21 @@ export const usePatchStore = create<PatchState>((set, get) => {
       if (get().audioRunning) {
         audioEngine.syncGraph(serializeNodes(prev.nodes), serializeEdges(prev.edges));
       }
+      persistCurrent();
     },
 
     redo: () => {
-      const { past, nodes, edges, future } = get();
+      const { past, nodes, edges, patchName, future } = get();
       if (future.length === 0) return;
 
       const next = future[0];
       const nextFuture = future.slice(1);
-      const nextPast = [...past.slice(-29), cloneSnapshot(nodes, edges)];
+      const nextPast = [...past.slice(-29), cloneSnapshot(nodes, edges, patchName)];
 
       set({
         nodes: next.nodes,
         edges: next.edges,
+        patchName: next.patchName,
         past: nextPast,
         future: nextFuture,
       });
@@ -439,6 +612,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
       if (get().audioRunning) {
         audioEngine.syncGraph(serializeNodes(next.nodes), serializeEdges(next.edges));
       }
+      persistCurrent();
     },
 
     noteOn: (moduleId, baseMidiNote) => {
@@ -510,7 +684,6 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     randomizeSequencer: (moduleId) => {
-      // Musical Minor Pentatonic pool spanning 2 octaves
       const pool = [-12, -9, -7, -5, -2, 0, 3, 5, 7, 10, 12];
       for (let i = 0; i < 8; i++) {
         const pitch = pool[Math.floor(Math.random() * pool.length)];

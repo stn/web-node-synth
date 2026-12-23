@@ -7,8 +7,8 @@ import {
   ReactFlow,
   useReactFlow,
 } from '@xyflow/react';
-import { AlertCircle } from 'lucide-react';
-import React, { useCallback, useEffect } from 'react';
+import { AlertCircle, FileJson } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { ModuleType, PatchModuleData } from '../../audio/types';
 import { STARTER_PATCHES } from '../../presets/starterPatches';
 import { CATEGORY_META, MODULE_REGISTRY } from '../../registry/moduleRegistry';
@@ -26,7 +26,8 @@ const EDGE_TYPES = {
 };
 
 export const PatchCanvas: React.FC = () => {
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
+  const [draggingJsonFile, setDraggingJsonFile] = useState(false);
 
   const nodes = usePatchStore((s) => s.nodes);
   const edges = usePatchStore((s) => s.edges);
@@ -34,6 +35,8 @@ export const PatchCanvas: React.FC = () => {
   const onEdgesChange = usePatchStore((s) => s.onEdgesChange);
   const onConnect = usePatchStore((s) => s.onConnect);
   const addModule = usePatchStore((s) => s.addModule);
+  const importPatchJson = usePatchStore((s) => s.importPatchJson);
+  const showToast = usePatchStore((s) => s.showToast);
   const activePresetId = usePatchStore((s) => s.activePresetId);
   const audioRunning = usePatchStore((s) => s.audioRunning);
   const toastMessage = usePatchStore((s) => s.toastMessage);
@@ -110,13 +113,50 @@ export const PatchCanvas: React.FC = () => {
 
   const handleDragOver = useCallback((event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
+    const hasFiles = Array.from(event.dataTransfer.types).includes('Files');
+    event.dataTransfer.dropEffect = hasFiles ? 'copy' : 'move';
+    if (hasFiles) {
+      setDraggingJsonFile(true);
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) {
+      setDraggingJsonFile(false);
+    }
   }, []);
 
   const handleDrop = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       event.preventDefault();
-      const moduleType = event.dataTransfer.getData('application/xr-data-module') as ModuleType;
+      setDraggingJsonFile(false);
+
+      // 1. Dropped JSON patch file from OS explorer
+      const file = event.dataTransfer.files?.[0];
+      if (file) {
+        if (!file.name.toLowerCase().endsWith('.json') && file.type !== 'application/json') {
+          showToast('JSON パッチファイル (.json) をドロップしてください。');
+          return;
+        }
+        void file
+          .text()
+          .then((text) => {
+            const baseName = file.name.replace(/(\.(wns|xrdata))?\.json$/i, '') || 'Imported Patch';
+            const res = importPatchJson(text, baseName);
+            if (res.ok) {
+              window.setTimeout(() => {
+                void fitView({ padding: 0.14, duration: 350 });
+              }, 30);
+            }
+          })
+          .catch(() => {
+            showToast('ファイルの読み込みに失敗しました。');
+          });
+        return;
+      }
+
+      // 2. Dropped module card from ModulePalette
+      const moduleType = event.dataTransfer.getData('application/web-node-synth-module') as ModuleType;
       if (!moduleType || !MODULE_REGISTRY[moduleType]) return;
 
       const position = screenToFlowPosition({
@@ -129,13 +169,14 @@ export const PatchCanvas: React.FC = () => {
         y: Math.round(position.y - 30),
       });
     },
-    [screenToFlowPosition, addModule],
+    [screenToFlowPosition, addModule, importPatchJson, showToast, fitView],
   );
 
   return (
     <div
       className="relative h-full w-full flex-1 overflow-hidden"
       onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
       <ReactFlow
@@ -181,6 +222,16 @@ export const PatchCanvas: React.FC = () => {
         />
       </ReactFlow>
 
+      {/* Drag-and-drop JSON file overlay */}
+      {draggingJsonFile && (
+        <div className="pointer-events-none absolute inset-3 z-30 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-cyan-400/80 bg-[#0b0e16]/85 backdrop-blur-sm">
+          <FileJson className="h-10 w-10 text-cyan-400" />
+          <p className="font-mono-tech text-sm font-bold text-cyan-200">
+            JSON パッチファイルをドロップして読み込み
+          </p>
+        </div>
+      )}
+
       {/* Active preset guide HUD */}
       {activePreset && (
         <div className="pointer-events-none absolute top-3 left-3 z-10 max-w-md rounded-lg border border-slate-800/90 bg-[#121620]/90 px-3 py-2 shadow-lg backdrop-blur">
@@ -207,12 +258,12 @@ export const PatchCanvas: React.FC = () => {
 
       {/* Bottom hint strip */}
       <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-slate-800/90 bg-[#121620]/90 px-3.5 py-1 text-[11px] text-slate-400 shadow-lg backdrop-blur">
-        <span className="text-slate-200">端子ドラッグ</span>でケーブル接続 ・{' '}
-        <span className="text-slate-200">ツマミ上下ドラッグ</span>で操作（Shift: 微調整 / ダブルクリック: 初期化）・{' '}
-        <span className="text-slate-200">A–K</span>で演奏
+        <span className="text-slate-200">端子ドラッグ</span>で接続 ・{' '}
+        <span className="text-slate-200">ツマミ上下ドラッグ</span>（Shift: 微調整 / ダブルクリック: 初期化）・{' '}
+        <span className="text-slate-200">Ctrl+S / O</span>でJSON保存・読込
       </div>
 
-      {/* Transient toast notifications (e.g. zero-delay feedback warning / preset loaded) */}
+      {/* Transient toast notifications */}
       {toastMessage && (
         <div className="pointer-events-none absolute top-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-amber-500/40 bg-[#171c27]/95 px-4 py-2 text-xs font-medium text-amber-200 shadow-2xl backdrop-blur">
           <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
