@@ -4,7 +4,7 @@ import type { ModuleCategory, ModuleType } from '../../audio/types';
 import { CATEGORY_META, MODULE_LIST } from '../../registry/moduleRegistry';
 import { usePatchStore } from '../../store/usePatchStore';
 
-const CATEGORY_ORDER: ModuleCategory[] = ['source', 'control', 'shaper', 'fx', 'output'];
+const CATEGORY_ORDER: ModuleCategory[] = ['source', 'control', 'shaper', 'fx', 'monitor', 'output'];
 
 export const ModulePalette: React.FC = () => {
   const [query, setQuery] = useState('');

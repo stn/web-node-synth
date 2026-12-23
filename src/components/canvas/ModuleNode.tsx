@@ -1,14 +1,48 @@
 import type { NodeProps } from '@xyflow/react';
-import { Trash2, Zap } from 'lucide-react';
-import React, { useMemo } from 'react';
+import { Drum, Trash2, Zap } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { audioEngine } from '../../audio/AudioEngine';
+import { semitoneToNoteName } from '../../audio/math';
 import type { PatchModuleData } from '../../audio/types';
 import { CATEGORY_META, MODULE_REGISTRY } from '../../registry/moduleRegistry';
 import { usePatchStore } from '../../store/usePatchStore';
 import { JackHandle } from '../controls/JackHandle';
 import { ActivityLed, StereoMeter } from '../controls/LedIndicator';
+import { MidiPanel } from '../controls/MidiPanel';
 import { MiniKeyboard } from '../controls/MiniKeyboard';
 import { RotaryKnob } from '../controls/RotaryKnob';
+import { ScopeDisplay } from '../controls/ScopeDisplay';
+import { SequencerPanel } from '../controls/SequencerPanel';
+import { SpectrumDisplay } from '../controls/SpectrumDisplay';
 import { ToggleSwitch } from '../controls/ToggleSwitch';
+
+const QuantizerNoteDisplay: React.FC<{ moduleId: string }> = ({ moduleId }) => {
+  const audioRunning = usePatchStore((s) => s.audioRunning);
+  const [semi, setSemi] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!audioRunning) {
+      setSemi(null);
+      return;
+    }
+    let rafId = 0;
+    const tick = () => {
+      setSemi(audioEngine.getQuantizerSemitone(moduleId));
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [audioRunning, moduleId]);
+
+  return (
+    <div className="flex items-center justify-between rounded bg-[#090c12] px-2.5 py-1 ring-1 ring-slate-800">
+      <span className="text-[9px] font-semibold tracking-wider text-slate-400">QUANTIZED</span>
+      <span className="font-mono-tech text-[11px] font-bold text-cyan-400">
+        {semi !== null ? semitoneToNoteName(semi) : '---'}
+      </span>
+    </div>
+  );
+};
 
 export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
   const moduleData = data as PatchModuleData;
@@ -22,6 +56,7 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
   const noteOn = usePatchStore((s) => s.noteOn);
   const noteOff = usePatchStore((s) => s.noteOff);
   const triggerClock = usePatchStore((s) => s.triggerClock);
+  const triggerDrum = usePatchStore((s) => s.triggerDrum);
   const setAdsrManualGate = usePatchStore((s) => s.setAdsrManualGate);
 
   const connectedPorts = useMemo(() => {
@@ -37,7 +72,15 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
   const knobParams = def.params.filter((p) => p.control === 'knob');
 
   const showActivityLed =
-    def.type === 'clock' || def.type === 'adsr' || def.type === 'lfo' || def.type === 'keyboard';
+    def.type === 'clock' ||
+    def.type === 'adsr' ||
+    def.type === 'lfo' ||
+    def.type === 'keyboard' ||
+    def.type === 'kick' ||
+    def.type === 'perc' ||
+    def.type === 'sampleHold' ||
+    def.type === 'sequencer' ||
+    def.type === 'midiIn';
 
   const knobGridCols =
     knobParams.length >= 4
@@ -92,6 +135,23 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
 
       {/* Main controls body */}
       <div className="flex flex-col gap-3 px-3 py-3">
+        {/* Live monitor screens at top of monitor modules */}
+        {def.type === 'scope' && (
+          <ScopeDisplay
+            moduleId={id}
+            timebase={moduleData.params.timebase ?? 2}
+            gain={moduleData.params.gain ?? 1.2}
+            freeze={(moduleData.params.freeze ?? 0) >= 0.5}
+          />
+        )}
+
+        {def.type === 'spectrum' && (
+          <SpectrumDisplay
+            moduleId={id}
+            peakHold={(moduleData.params.peakHold ?? 1) >= 0.5}
+          />
+        )}
+
         {/* Select / Toggle controls */}
         {selectParams.length > 0 && (
           <div className="flex flex-col gap-2">
@@ -123,7 +183,7 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
           </div>
         )}
 
-        {/* Specialized interactive controls per module type */}
+        {/* Specialized interactive panels */}
         {def.type === 'keyboard' && (
           <MiniKeyboard
             octave={moduleData.params.octave ?? 0}
@@ -132,6 +192,18 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
             onNoteOff={(midi) => noteOff(id, midi)}
           />
         )}
+
+        {def.type === 'sequencer' && (
+          <SequencerPanel
+            moduleId={id}
+            params={moduleData.params}
+            onParamChange={(name, v) => setModuleParam(id, name, v)}
+          />
+        )}
+
+        {def.type === 'quantizer' && <QuantizerNoteDisplay moduleId={id} />}
+
+        {def.type === 'midiIn' && <MidiPanel moduleId={id} />}
 
         {def.type === 'clock' && (
           <button
@@ -144,6 +216,20 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
           >
             <Zap className="h-3 w-3" />
             MANUAL TRIG
+          </button>
+        )}
+
+        {(def.type === 'kick' || def.type === 'perc') && (
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              triggerDrum(id);
+            }}
+            className="nodrag nopan font-mono-tech flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-amber-500/45 bg-amber-500/15 py-1.5 text-[10px] font-bold tracking-wider text-amber-300 transition hover:bg-amber-500/25 active:scale-[0.98] active:bg-amber-400 active:text-slate-950"
+          >
+            <Drum className="h-3.5 w-3.5" />
+            HIT PAD
           </button>
         )}
 
@@ -176,7 +262,7 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
         )}
       </div>
 
-      {/* Recessed Patch Bay (Inputs on left, Outputs on right) */}
+      {/* Recessed Patch Bay */}
       {(def.inputs.length > 0 || def.outputs.length > 0) && (
         <div className="flex items-start justify-between gap-2 border-t border-slate-800/90 bg-[#0d1017] px-2.5 py-2.5">
           <div className="flex flex-col gap-2">

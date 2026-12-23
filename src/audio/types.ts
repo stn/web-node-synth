@@ -2,20 +2,33 @@ export type PortType = 'audio' | 'cv' | 'gate';
 
 export type PortDirection = 'in' | 'out';
 
-export type ModuleCategory = 'source' | 'control' | 'shaper' | 'fx' | 'output';
+export type ModuleCategory = 'source' | 'control' | 'shaper' | 'fx' | 'monitor' | 'output';
 
 export type ModuleType =
   | 'vco'
   | 'noise'
   | 'lfo'
+  | 'kick'
+  | 'perc'
   | 'keyboard'
   | 'clock'
+  | 'sequencer'
+  | 'quantizer'
+  | 'sampleHold'
+  | 'midiIn'
   | 'adsr'
   | 'vcf'
   | 'vca'
+  | 'attenuverter'
+  | 'ringMod'
   | 'mixer'
+  | 'wavefolder'
+  | 'bitcrusher'
+  | 'chorus'
   | 'delay'
   | 'reverb'
+  | 'scope'
+  | 'spectrum'
   | 'audioOut';
 
 export interface PortDefinition {
@@ -26,7 +39,7 @@ export interface PortDefinition {
   description?: string;
 }
 
-export type ParamControlType = 'knob' | 'select' | 'toggle' | 'button';
+export type ParamControlType = 'knob' | 'select' | 'toggle' | 'button' | 'hidden';
 
 export type ParamCurve = 'linear' | 'log' | 'exp';
 
@@ -89,6 +102,21 @@ export interface MeterReading {
   left: number;
   right: number;
   clip: boolean;
+}
+
+export interface MidiDeviceSummary {
+  id: string;
+  name: string;
+}
+
+export interface MidiRuntimeStatus {
+  supported: boolean;
+  connected: boolean;
+  error: string | null;
+  inputs: MidiDeviceSummary[];
+  selectedInputId: string;
+  lastNote: number | null;
+  lastVelocity: number;
 }
 
 export interface SerializedNode {

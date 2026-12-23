@@ -1,22 +1,48 @@
 import adsrWorkletUrl from './worklets/adsr.worklet.ts?worker&url';
+import bitcrusherWorkletUrl from './worklets/bitcrusher.worklet.ts?worker&url';
 import clockWorkletUrl from './worklets/clock.worklet.ts?worker&url';
 import freeverbWorkletUrl from './worklets/freeverb.worklet.ts?worker&url';
+import kickWorkletUrl from './worklets/kick.worklet.ts?worker&url';
 import noiseWorkletUrl from './worklets/noise.worklet.ts?worker&url';
+import percWorkletUrl from './worklets/perc.worklet.ts?worker&url';
+import quantizerWorkletUrl from './worklets/quantizer.worklet.ts?worker&url';
+import sampleHoldWorkletUrl from './worklets/sampleHold.worklet.ts?worker&url';
+import sequencerWorkletUrl from './worklets/sequencer.worklet.ts?worker&url';
+import wavefolderWorkletUrl from './worklets/wavefolder.worklet.ts?worker&url';
 
 import { AdsrModule } from './modules/AdsrModule';
+import { AttenuverterModule } from './modules/AttenuverterModule';
 import { AudioOutModule } from './modules/AudioOutModule';
 import type { BaseAudioModule } from './modules/BaseAudioModule';
+import { BitcrusherModule } from './modules/BitcrusherModule';
+import { ChorusModule } from './modules/ChorusModule';
 import { ClockModule } from './modules/ClockModule';
 import { DelayModule } from './modules/DelayModule';
 import { KeyboardModule } from './modules/KeyboardModule';
+import { KickModule } from './modules/KickModule';
 import { LfoModule } from './modules/LfoModule';
+import { MidiInModule } from './modules/MidiInModule';
 import { MixerModule } from './modules/MixerModule';
 import { NoiseModule } from './modules/NoiseModule';
+import { PercModule } from './modules/PercModule';
+import { QuantizerModule } from './modules/QuantizerModule';
 import { ReverbModule } from './modules/ReverbModule';
+import { RingModModule } from './modules/RingModModule';
+import { SampleHoldModule } from './modules/SampleHoldModule';
+import { ScopeModule } from './modules/ScopeModule';
+import { SequencerModule } from './modules/SequencerModule';
+import { SpectrumModule } from './modules/SpectrumModule';
 import { VcaModule } from './modules/VcaModule';
 import { VcfModule } from './modules/VcfModule';
 import { VcoModule } from './modules/VcoModule';
-import type { MeterReading, ModuleType, SerializedEdge, SerializedNode } from './types';
+import { WavefolderModule } from './modules/WavefolderModule';
+import type {
+  MeterReading,
+  MidiRuntimeStatus,
+  ModuleType,
+  SerializedEdge,
+  SerializedNode,
+} from './types';
 
 interface CableEntry {
   edge: SerializedEdge;
@@ -44,7 +70,7 @@ class AudioEngine {
   }
 
   /**
-   * Initialize AudioContext (must be invoked from a user gesture), load all 4 AudioWorklets,
+   * Initialize AudioContext (must be invoked from a user gesture), load all 11 AudioWorklets,
    * and hydrate the full live audio graph from current UI state.
    */
   public async start(nodes: SerializedNode[], edges: SerializedEdge[]): Promise<void> {
@@ -64,6 +90,13 @@ class AudioEngine {
           this.ctx.audioWorklet.addModule(clockWorkletUrl),
           this.ctx.audioWorklet.addModule(noiseWorkletUrl),
           this.ctx.audioWorklet.addModule(freeverbWorkletUrl),
+          this.ctx.audioWorklet.addModule(sequencerWorkletUrl),
+          this.ctx.audioWorklet.addModule(quantizerWorkletUrl),
+          this.ctx.audioWorklet.addModule(sampleHoldWorkletUrl),
+          this.ctx.audioWorklet.addModule(wavefolderWorkletUrl),
+          this.ctx.audioWorklet.addModule(bitcrusherWorkletUrl),
+          this.ctx.audioWorklet.addModule(kickWorkletUrl),
+          this.ctx.audioWorklet.addModule(percWorkletUrl),
         ]);
         this.workletsLoaded = true;
       }
@@ -88,30 +121,24 @@ class AudioEngine {
     }
   }
 
-  /**
-   * Declaratively synchronize the live Web Audio graph with the current serialized patch.
-   */
   public syncGraph(nodes: SerializedNode[], edges: SerializedEdge[]): void {
     if (!this.ctx || !this.workletsLoaded) return;
 
     const desiredNodeIds = new Set(nodes.map((n) => n.id));
     const desiredEdgeIds = new Set(edges.map((e) => e.id));
 
-    // 1. Remove obsolete cables first
     for (const edgeId of Array.from(this.cables.keys())) {
       if (!desiredEdgeIds.has(edgeId)) {
         this.disconnectEdge(edgeId);
       }
     }
 
-    // 2. Remove obsolete modules
     for (const moduleId of Array.from(this.modules.keys())) {
       if (!desiredNodeIds.has(moduleId)) {
         this.removeModule(moduleId);
       }
     }
 
-    // 3. Create missing modules (or update params on existing ones)
     for (const node of nodes) {
       const existing = this.modules.get(node.id);
       if (!existing) {
@@ -123,7 +150,6 @@ class AudioEngine {
       }
     }
 
-    // 4. Connect missing cables
     for (const edge of edges) {
       if (!this.cables.has(edge.id)) {
         this.connectEdge(edge);
@@ -140,7 +166,6 @@ class AudioEngine {
   }
 
   public removeModule(id: string): void {
-    // Disconnect any cables touching this module first
     for (const [edgeId, entry] of Array.from(this.cables.entries())) {
       if (entry.edge.source === id || entry.edge.target === id) {
         this.disconnectEdge(edgeId);
@@ -166,7 +191,6 @@ class AudioEngine {
     const dstPort = dstMod.getInput(edge.targetHandle);
     if (!srcPort || !dstPort) return;
 
-    // Tiny per-cable bridge GainNode enables clickless connect/disconnect and isolated edge removal
     const bridge = this.ctx.createGain();
     const now = this.ctx.currentTime;
     bridge.gain.setValueAtTime(0, now);
@@ -192,12 +216,11 @@ class AudioEngine {
     const srcMod = this.modules.get(edge.source);
     const srcPort = srcMod?.getOutput(edge.sourceHandle);
 
-    // Wait briefly for 5ms fade-out before hard disconnect to prevent audio pops
     window.setTimeout(() => {
       try {
         srcPort?.node.disconnect(bridge);
       } catch {
-        // Ignore if source was already disposed
+        // Ignore if already disposed
       }
       try {
         bridge.disconnect();
@@ -244,6 +267,70 @@ class AudioEngine {
     if (mod instanceof ClockModule) {
       mod.triggerManual();
     }
+  }
+
+  public drumTrigger(moduleId: string): void {
+    const mod = this.modules.get(moduleId);
+    if (mod instanceof KickModule || mod instanceof PercModule) {
+      mod.triggerManual();
+    }
+  }
+
+  public sequencerStep(moduleId: string): void {
+    const mod = this.modules.get(moduleId);
+    if (mod instanceof SequencerModule) {
+      mod.manualStep();
+    }
+  }
+
+  public sequencerReset(moduleId: string): void {
+    const mod = this.modules.get(moduleId);
+    if (mod instanceof SequencerModule) {
+      mod.resetSequence();
+    }
+  }
+
+  public getSequencerStep(moduleId: string): number {
+    const mod = this.modules.get(moduleId);
+    return mod instanceof SequencerModule ? mod.getCurrentStep() : 0;
+  }
+
+  public getQuantizerSemitone(moduleId: string): number | null {
+    const mod = this.modules.get(moduleId);
+    return mod instanceof QuantizerModule ? mod.getLastSemitone() : null;
+  }
+
+  public getScopeWaveform(moduleId: string): Float32Array | null {
+    if (!this.isRunning()) return null;
+    const mod = this.modules.get(moduleId);
+    return mod instanceof ScopeModule ? mod.getWaveformData() : null;
+  }
+
+  public getSpectrumData(moduleId: string): Uint8Array | null {
+    if (!this.isRunning()) return null;
+    const mod = this.modules.get(moduleId);
+    return mod instanceof SpectrumModule ? mod.getFrequencyData() : null;
+  }
+
+  public async connectMidiModule(moduleId: string): Promise<MidiRuntimeStatus | null> {
+    const mod = this.modules.get(moduleId);
+    if (mod instanceof MidiInModule) {
+      return await mod.connectMidi();
+    }
+    return null;
+  }
+
+  public selectMidiDevice(moduleId: string, deviceId: string): MidiRuntimeStatus | null {
+    const mod = this.modules.get(moduleId);
+    if (mod instanceof MidiInModule) {
+      return mod.selectInput(deviceId);
+    }
+    return null;
+  }
+
+  public getMidiStatus(moduleId: string): MidiRuntimeStatus | null {
+    const mod = this.modules.get(moduleId);
+    return mod instanceof MidiInModule ? mod.getStatus() : null;
   }
 
   public adsrManualGate(moduleId: string, active: boolean): void {
@@ -313,22 +400,48 @@ class AudioEngine {
         return new NoiseModule(ctx, id, initialParams);
       case 'lfo':
         return new LfoModule(ctx, id, initialParams);
+      case 'kick':
+        return new KickModule(ctx, id, initialParams);
+      case 'perc':
+        return new PercModule(ctx, id, initialParams);
       case 'keyboard':
         return new KeyboardModule(ctx, id, initialParams);
       case 'clock':
         return new ClockModule(ctx, id, initialParams);
+      case 'sequencer':
+        return new SequencerModule(ctx, id, initialParams);
+      case 'quantizer':
+        return new QuantizerModule(ctx, id, initialParams);
+      case 'sampleHold':
+        return new SampleHoldModule(ctx, id, initialParams);
+      case 'midiIn':
+        return new MidiInModule(ctx, id, initialParams);
       case 'adsr':
         return new AdsrModule(ctx, id, initialParams);
       case 'vcf':
         return new VcfModule(ctx, id, initialParams);
       case 'vca':
         return new VcaModule(ctx, id, initialParams);
+      case 'attenuverter':
+        return new AttenuverterModule(ctx, id, initialParams);
+      case 'ringMod':
+        return new RingModModule(ctx, id, initialParams);
       case 'mixer':
         return new MixerModule(ctx, id, initialParams);
+      case 'wavefolder':
+        return new WavefolderModule(ctx, id, initialParams);
+      case 'bitcrusher':
+        return new BitcrusherModule(ctx, id, initialParams);
+      case 'chorus':
+        return new ChorusModule(ctx, id, initialParams);
       case 'delay':
         return new DelayModule(ctx, id, initialParams);
       case 'reverb':
         return new ReverbModule(ctx, id, initialParams);
+      case 'scope':
+        return new ScopeModule(ctx, id, initialParams);
+      case 'spectrum':
+        return new SpectrumModule(ctx, id, initialParams);
       case 'audioOut':
         return new AudioOutModule(ctx, id, initialParams, this.globalMasterVolume);
     }

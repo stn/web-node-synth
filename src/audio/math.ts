@@ -5,6 +5,8 @@ export const C4_HZ = 440 * Math.pow(2, -9 / 12);
 
 export const A4_HZ = 440;
 
+export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
 export function clamp(value: number, min: number, max: number): number {
   if (Number.isNaN(value)) return min;
   return Math.min(max, Math.max(min, value));
@@ -97,8 +99,6 @@ export function paramToNormalized(
   return clamp((clamped - min) / (max - min), 0, 1);
 }
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
 /**
  * Format a semitone offset from C4 (0 = C4) as musical note name.
  */
@@ -162,6 +162,22 @@ export function formatParamValue(
     case 'oct': {
       const rounded = Math.round(value);
       return `OCT ${rounded >= 0 ? '+' : ''}${rounded}`;
+    }
+    case 'note': {
+      return NOTE_NAMES[((Math.round(value) % 12) + 12) % 12];
+    }
+    case 'bit': {
+      return `${value.toFixed(1)} bit`;
+    }
+    case 'x': {
+      return `${value.toFixed(1)}x`;
+    }
+    case 'steps': {
+      return `${Math.round(value)} ST`;
+    }
+    case 'ch': {
+      const ch = Math.round(value);
+      return ch <= 0 ? 'ALL' : `CH ${ch}`;
     }
     default: {
       if (Math.abs(value) >= 100) return `${Math.round(value)}`;

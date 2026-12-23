@@ -139,6 +139,10 @@ interface PatchState {
   noteOn: (moduleId: string, baseMidiNote: number) => void;
   noteOff: (moduleId: string, baseMidiNote?: number) => void;
   triggerClock: (moduleId: string) => void;
+  triggerDrum: (moduleId: string) => void;
+  stepSequencer: (moduleId: string) => void;
+  resetSequencer: (moduleId: string) => void;
+  randomizeSequencer: (moduleId: string) => void;
   setAdsrManualGate: (moduleId: string, active: boolean) => void;
 }
 
@@ -474,6 +478,45 @@ export const usePatchStore = create<PatchState>((set, get) => {
           });
       } else {
         audioEngine.clockTrigger(moduleId);
+      }
+    },
+
+    triggerDrum: (moduleId) => {
+      if (!get().audioRunning) {
+        void get()
+          .ensureAudioRunning()
+          .then(() => {
+            audioEngine.drumTrigger(moduleId);
+          });
+      } else {
+        audioEngine.drumTrigger(moduleId);
+      }
+    },
+
+    stepSequencer: (moduleId) => {
+      if (!get().audioRunning) {
+        void get()
+          .ensureAudioRunning()
+          .then(() => {
+            audioEngine.sequencerStep(moduleId);
+          });
+      } else {
+        audioEngine.sequencerStep(moduleId);
+      }
+    },
+
+    resetSequencer: (moduleId) => {
+      audioEngine.sequencerReset(moduleId);
+    },
+
+    randomizeSequencer: (moduleId) => {
+      // Musical Minor Pentatonic pool spanning 2 octaves
+      const pool = [-12, -9, -7, -5, -2, 0, 3, 5, 7, 10, 12];
+      for (let i = 0; i < 8; i++) {
+        const pitch = pool[Math.floor(Math.random() * pool.length)];
+        const gate = i === 0 || Math.random() > 0.25 ? 1 : 0;
+        get().setModuleParam(moduleId, `s${i}`, pitch);
+        get().setModuleParam(moduleId, `g${i}`, gate);
       }
     },
 
