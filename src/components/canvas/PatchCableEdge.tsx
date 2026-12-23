@@ -65,7 +65,7 @@ export const PatchCableEdge: React.FC<EdgeProps> = ({
         d={path}
         fill="none"
         stroke="rgba(0, 0, 0, 0.58)"
-        strokeWidth={active ? 8 : 6.2}
+        strokeWidth={active ? 10.5 : 8.5}
         strokeLinecap="round"
         transform="translate(0, 5)"
         style={{ pointerEvents: 'none' }}
@@ -76,21 +76,21 @@ export const PatchCableEdge: React.FC<EdgeProps> = ({
         d={path}
         fill="none"
         stroke="#0a0d13"
-        strokeWidth={active ? 6.6 : 5.4}
+        strokeWidth={active ? 9.2 : 7.8}
         strokeLinecap="round"
-        style={{ opacity: active ? 0.98 : 0.84, pointerEvents: 'none' }}
+        style={{ opacity: active ? 0.98 : 0.86, pointerEvents: 'none' }}
       />
 
-      {/* Core signal-colored patch cable (compact 12px hit width so nearby knobs/jacks stay accessible) */}
+      {/* Core signal-colored patch cable */}
       <BaseEdge
         id={id}
         path={path}
-        interactionWidth={12}
+        interactionWidth={14}
         style={{
           stroke: color,
-          strokeWidth: active ? 4 : 3.1,
+          strokeWidth: active ? 6.2 : 5.0,
           strokeLinecap: 'round',
-          opacity: active ? 1 : 0.82,
+          opacity: active ? 1 : 0.84,
           filter: active ? `drop-shadow(0 0 6px ${color})` : undefined,
         }}
       />
@@ -101,7 +101,7 @@ export const PatchCableEdge: React.FC<EdgeProps> = ({
           d={path}
           fill="none"
           stroke="#ffffff"
-          strokeWidth={1.5}
+          strokeWidth={2.2}
           strokeLinecap="round"
           className="xr-cable-flow"
           style={{ opacity: active ? 0.85 : 0.4, pointerEvents: 'none' }}
@@ -112,19 +112,19 @@ export const PatchCableEdge: React.FC<EdgeProps> = ({
       <circle
         cx={sourceX}
         cy={sourceY}
-        r={3.8}
+        r={4.8}
         fill={color}
         stroke="#0b0d11"
-        strokeWidth={1.3}
+        strokeWidth={1.5}
         style={{ pointerEvents: 'none' }}
       />
       <circle
         cx={targetX}
         cy={targetY}
-        r={3.8}
+        r={4.8}
         fill={color}
         stroke="#0b0d11"
-        strokeWidth={1.3}
+        strokeWidth={1.5}
         style={{ pointerEvents: 'none' }}
       />
 

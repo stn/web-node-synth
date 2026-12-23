@@ -194,7 +194,7 @@ export const PatchCanvas: React.FC = () => {
         deleteKeyCode={['Backspace', 'Delete']}
         connectionLineStyle={{
           stroke: '#f59e0b',
-          strokeWidth: 3,
+          strokeWidth: 5,
           strokeDasharray: '6 4',
         }}
         proOptions={{ hideAttribution: true }}
