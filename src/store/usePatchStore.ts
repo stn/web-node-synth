@@ -44,6 +44,8 @@ function serializeNodes(nodes: SynthNode[]): SerializedNode[] {
     type: n.data.moduleType,
     position: { x: n.position.x, y: n.position.y },
     params: { ...n.data.params },
+    ...(n.data.title !== undefined ? { title: n.data.title } : {}),
+    ...(n.data.text !== undefined ? { text: n.data.text } : {}),
   }));
 }
 
@@ -70,6 +72,8 @@ function hydrateSerializedPatch(
     data: {
       moduleType: n.type,
       params: { ...getDefaultParams(n.type), ...n.params },
+      ...(n.title !== undefined ? { title: n.title } : {}),
+      ...(n.text !== undefined ? { text: n.text } : {}),
     },
   }));
 
@@ -206,6 +210,7 @@ interface PatchState {
   removeModule: (id: string) => void;
   removeEdge: (id: string) => void;
   setModuleParam: (moduleId: string, paramName: string, value: number) => void;
+  setModuleNote: (moduleId: string, fields: { title?: string; text?: string }) => void;
 
   exportPatchJson: () => { filename: string; json: string };
   downloadPatchJson: () => void;
@@ -424,6 +429,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
         data: {
           moduleType: type,
           params,
+          ...(type === 'note' ? { title: 'Patch Note', text: '' } : {}),
         },
       };
 
@@ -465,6 +471,23 @@ export const usePatchStore = create<PatchState>((set, get) => {
                 ...n.data.params,
                 [paramName]: value,
               },
+            },
+          };
+        }),
+      }));
+      persistCurrent();
+    },
+
+    setModuleNote: (moduleId, fields) => {
+      set((state) => ({
+        nodes: state.nodes.map((n) => {
+          if (n.id !== moduleId) return n;
+          return {
+            ...n,
+            data: {
+              ...n.data,
+              ...(fields.title !== undefined ? { title: fields.title } : {}),
+              ...(fields.text !== undefined ? { text: fields.text } : {}),
             },
           };
         }),

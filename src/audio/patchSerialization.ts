@@ -61,6 +61,8 @@ export function serializePatchToJson(
         y: Math.round(n.position.y),
       },
       params: { ...n.params },
+      ...(n.title !== undefined ? { title: n.title } : {}),
+      ...(n.text !== undefined ? { text: n.text } : {}),
     })),
     edges: edges.map((e) => ({
       id: e.id,
@@ -181,12 +183,19 @@ export function parseAndValidatePatchJson(
       }
     }
 
+    const title =
+      typeof rawNode.title === 'string' ? rawNode.title.slice(0, 120) : undefined;
+    const text =
+      typeof rawNode.text === 'string' ? rawNode.text.slice(0, 4000) : undefined;
+
     seenNodeIds.add(id);
     validNodes.push({
       id,
       type: rawNode.type,
       position: { x: posX, y: posY },
       params: sanitizedParams,
+      ...(title !== undefined ? { title } : {}),
+      ...(text !== undefined ? { text } : {}),
     });
   }
 

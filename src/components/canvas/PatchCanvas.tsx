@@ -10,10 +10,10 @@ import {
 import { AlertCircle, FileJson } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import type { ModuleType, PatchModuleData } from '../../audio/types';
-import { STARTER_PATCHES } from '../../presets/starterPatches';
 import { CATEGORY_META, MODULE_REGISTRY } from '../../registry/moduleRegistry';
 import { usePatchStore } from '../../store/usePatchStore';
 import { PC_KEY_TO_MIDI } from '../controls/MiniKeyboard';
+import { NOTE_THEMES } from '../controls/NoteCard';
 import { ModuleNode } from './ModuleNode';
 import { PatchCableEdge } from './PatchCableEdge';
 
@@ -37,10 +37,7 @@ export const PatchCanvas: React.FC = () => {
   const addModule = usePatchStore((s) => s.addModule);
   const importPatchJson = usePatchStore((s) => s.importPatchJson);
   const showToast = usePatchStore((s) => s.showToast);
-  const activePresetId = usePatchStore((s) => s.activePresetId);
-  const audioRunning = usePatchStore((s) => s.audioRunning);
   const toastMessage = usePatchStore((s) => s.toastMessage);
-  const activePreset = STARTER_PATCHES.find((p) => p.id === activePresetId);
   const pcKeyboardEnabled = usePatchStore((s) => s.pcKeyboardEnabled);
   const noteOn = usePatchStore((s) => s.noteOn);
   const noteOff = usePatchStore((s) => s.noteOff);
@@ -215,6 +212,10 @@ export const PatchCanvas: React.FC = () => {
           nodeColor={(node) => {
             const d = node.data as PatchModuleData | undefined;
             if (!d) return '#475569';
+            if (d.moduleType === 'note') {
+              const c = Math.round(d.params.color ?? 1);
+              return NOTE_THEMES[c]?.accent ?? '#f59e0b';
+            }
             const def = MODULE_REGISTRY[d.moduleType];
             return CATEGORY_META[def.category].accent;
           }}
@@ -228,30 +229,6 @@ export const PatchCanvas: React.FC = () => {
           <FileJson className="h-10 w-10 text-cyan-400" />
           <p className="font-mono-tech text-sm font-bold text-cyan-200">
             JSON パッチファイルをドロップして読み込み
-          </p>
-        </div>
-      )}
-
-      {/* Active preset guide HUD */}
-      {activePreset && (
-        <div className="pointer-events-none absolute top-3 left-3 z-10 max-w-md rounded-lg border border-slate-800/90 bg-[#121620]/90 px-3 py-2 shadow-lg backdrop-blur">
-          <div className="flex items-center gap-2">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                audioRunning ? 'bg-emerald-400 shadow-[0_0_6px_#10b981]' : 'bg-amber-400'
-              }`}
-            />
-            <span className="font-mono-tech text-[11px] font-bold text-slate-100">
-              {activePreset.name}
-            </span>
-            {!audioRunning && (
-              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-300">
-                上の AUDIO POWER で発音
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 text-[10.5px] leading-snug text-slate-400">
-            {activePreset.description}
           </p>
         </div>
       )}

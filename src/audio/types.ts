@@ -29,6 +29,7 @@ export type ModuleType =
   | 'reverb'
   | 'scope'
   | 'spectrum'
+  | 'note'
   | 'audioOut';
 
 export interface PortDefinition {
@@ -80,6 +81,8 @@ export interface PatchModuleData {
   moduleType: ModuleType;
   params: Record<string, number>;
   label?: string;
+  title?: string;
+  text?: string;
   [key: string]: unknown;
 }
 
@@ -124,6 +127,8 @@ export interface SerializedNode {
   type: ModuleType;
   position: { x: number; y: number };
   params: Record<string, number>;
+  title?: string;
+  text?: string;
 }
 
 export interface SerializedEdge {

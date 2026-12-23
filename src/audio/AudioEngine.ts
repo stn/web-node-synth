@@ -160,9 +160,12 @@ class AudioEngine {
   public addModule(id: string, type: ModuleType, initialParams: Record<string, number>): void {
     if (!this.ctx || !this.workletsLoaded) return;
     if (this.modules.has(id)) return;
+    if (type === 'note') return; // Pure UI annotation module (no Web Audio node needed)
 
     const instance = this.instantiateModule(this.ctx, id, type, initialParams);
-    this.modules.set(id, instance);
+    if (instance) {
+      this.modules.set(id, instance);
+    }
   }
 
   public removeModule(id: string): void {
@@ -392,8 +395,10 @@ class AudioEngine {
     id: string,
     type: ModuleType,
     initialParams: Record<string, number>,
-  ): BaseAudioModule {
+  ): BaseAudioModule | null {
     switch (type) {
+      case 'note':
+        return null;
       case 'vco':
         return new VcoModule(ctx, id, initialParams);
       case 'noise':

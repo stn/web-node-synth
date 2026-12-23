@@ -108,6 +108,35 @@ describe('patchSerialization', () => {
     expect(delayNode.params.tone).toBe(12000);
   });
 
+  it('preserves Note module title and multi-line text across JSON round-trip', () => {
+    const json = serializePatchToJson(
+      [
+        {
+          id: 'note-1',
+          type: 'note',
+          position: { x: 80, y: 120 },
+          params: { color: 2, size: 2 },
+          title: 'ベースラインメモ',
+          text: '1行目: VCF Cutoff を上げる\n2行目: Delay Feedback を 60% にする',
+        },
+      ],
+      [],
+      { name: 'Note Test Patch' },
+    );
+
+    const parsed = parseAndValidatePatchJson(json);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.patch.nodes).toHaveLength(1);
+    expect(parsed.patch.nodes[0].title).toBe('ベースラインメモ');
+    expect(parsed.patch.nodes[0].text).toBe(
+      '1行目: VCF Cutoff を上げる\n2行目: Delay Feedback を 60% にする',
+    );
+    expect(parsed.patch.nodes[0].params.color).toBe(2);
+    expect(parsed.patch.nodes[0].params.size).toBe(2);
+  });
+
   it('generates clean filenames including Japanese names', () => {
     expect(buildPatchFilename('Acid 8-Step Seq & Drums')).toBe('acid-8-step-seq-drums.wns.json');
     expect(buildPatchFilename('マイパッチ 01')).toBe('マイパッチ-01.wns.json');

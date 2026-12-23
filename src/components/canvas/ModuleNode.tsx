@@ -10,6 +10,7 @@ import { JackHandle } from '../controls/JackHandle';
 import { ActivityLed, StereoMeter } from '../controls/LedIndicator';
 import { MidiPanel } from '../controls/MidiPanel';
 import { MiniKeyboard } from '../controls/MiniKeyboard';
+import { NoteCard } from '../controls/NoteCard';
 import { RotaryKnob } from '../controls/RotaryKnob';
 import { ScopeDisplay } from '../controls/ScopeDisplay';
 import { SequencerPanel } from '../controls/SequencerPanel';
@@ -51,6 +52,7 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
 
   const edges = usePatchStore((s) => s.edges);
   const setModuleParam = usePatchStore((s) => s.setModuleParam);
+  const setModuleNote = usePatchStore((s) => s.setModuleNote);
   const removeModule = usePatchStore((s) => s.removeModule);
   const activeMidi = usePatchStore((s) => s.activeNotes[id] ?? null);
   const noteOn = usePatchStore((s) => s.noteOn);
@@ -90,6 +92,23 @@ export const ModuleNode: React.FC<NodeProps> = React.memo(({ id, data }) => {
         : knobParams.length === 2
           ? 'grid-cols-2'
           : 'grid-cols-1';
+
+  if (def.type === 'note') {
+    return (
+      <NoteCard
+        id={id}
+        title={moduleData.title ?? 'Patch Note'}
+        text={moduleData.text ?? ''}
+        colorIndex={moduleData.params.color ?? 1}
+        sizeIndex={moduleData.params.size ?? 1}
+        onTitleChange={(title) => setModuleNote(id, { title })}
+        onTextChange={(text) => setModuleNote(id, { text })}
+        onColorChange={(c) => setModuleParam(id, 'color', c)}
+        onSizeChange={(s) => setModuleParam(id, 'size', s)}
+        onRemove={() => removeModule(id)}
+      />
+    );
+  }
 
   return (
     <div

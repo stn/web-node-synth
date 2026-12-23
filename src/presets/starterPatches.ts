@@ -9,6 +9,14 @@ export const STARTER_PATCHES: StarterPatch[] = [
       'ミニ鍵盤または PC キーボード (A-K) で演奏できる王道モノシンセ。ADSR が音量とフィルターを同時に動かします。',
     nodes: [
       {
+        id: 'note-1',
+        type: 'note',
+        position: { x: 40, y: 390 },
+        params: { color: 1, size: 1 },
+        title: 'Classic Mono Synth',
+        text: '上の AUDIO POWER を ON にして、KEY / CV のミニ鍵盤または PC キーボード (A–K) で演奏できます。\nADSR が VCA（音量）と VCF（フィルター）を同時に動かします。',
+      },
+      {
         id: 'key-1',
         type: 'keyboard',
         position: { x: 40, y: 60 },
@@ -84,6 +92,14 @@ export const STARTER_PATCHES: StarterPatch[] = [
     description:
       '8-Step シーケンサーがうねるアシッドベースと 808 キック＆ハイハットを同時演奏！オシロスコープとスペクトラムでリアルタイム波形を確認できます。',
     nodes: [
+      {
+        id: 'note-1',
+        type: 'note',
+        position: { x: 1520, y: 30 },
+        params: { color: 3, size: 1 },
+        title: 'Acid 8-Step Seq & Drums',
+        text: 'AUDIO POWER を ON にすると 8-Step シーケンサーがうねるアシッドベースと 808 キック＆ハイハットを自動演奏します。\nSEQ-8 のバーを上下ドラッグしてフレーズをリアルタイムに組み替えられます。',
+      },
       {
         id: 'clk-1',
         type: 'clock',
@@ -208,6 +224,14 @@ export const STARTER_PATCHES: StarterPatch[] = [
       'Sample & Hold のランダム電圧を Quantizer でペンタトニック音階に吸着させて無限メロディを自動生成する West-Coast モジュラーパッチ。',
     nodes: [
       {
+        id: 'note-1',
+        type: 'note',
+        position: { x: 30, y: 370 },
+        params: { color: 2, size: 1 },
+        title: 'Generative S&H Melody',
+        text: 'Sample & Hold のランダム電圧を Quantizer でマイナーペンタトニック音階に吸着させて無限メロディを生成します。\nQuantizer の SCALE や Wavefolder の DRIVE を回して遊んでみてください。',
+      },
+      {
         id: 'clk-1',
         type: 'clock',
         position: { x: 30, y: 40 },
@@ -297,6 +321,14 @@ export const STARTER_PATCHES: StarterPatch[] = [
     description:
       '2基のオシレーターを Ring Modulator で掛け合わせて Bitcrusher でローファイ化。アナログキック＆スネアと重なるチップチューン／インダストリアル系パッチ。',
     nodes: [
+      {
+        id: 'note-1',
+        type: 'note',
+        position: { x: 30, y: 730 },
+        params: { color: 1, size: 1 },
+        title: 'Lo-Fi Ring & Bitcrush Beat',
+        text: '2基の VCO を Ring Modulator で乗算し、Bitcrusher でローファイ化したインダストリアル系ビート。\nVCO-2 の音程や CRUSH の BITS / REDUCE を回すと金属倍音が激変します。',
+      },
       {
         id: 'clk-1',
         type: 'clock',
@@ -407,6 +439,14 @@ export const STARTER_PATCHES: StarterPatch[] = [
       'Audio Power を ON にするだけで壮大なアンビエントドローンが自動生成されます。5度重ねた 2 基の VCO とノイズを LFO がゆっくり揺らします。',
     nodes: [
       {
+        id: 'note-1',
+        type: 'note',
+        position: { x: 1180, y: 490 },
+        params: { color: 4, size: 1 },
+        title: 'Ambient Space Drone',
+        text: 'AUDIO POWER を ON にするだけで壮大なアンビエントドローンが鳴り始めます。\n5度重ねた 2 基の VCO とピンクノイズを LFO がゆっくり揺らします。',
+      },
+      {
         id: 'vco-1',
         type: 'vco',
         position: { x: 40, y: 40 },
@@ -480,6 +520,14 @@ export const STARTER_PATCHES: StarterPatch[] = [
     description:
       'Clock が ADSR を 124 BPM で刻み続けるリズミカルなパッチ。フィルターの Cutoff や Delay Time を回して音色変化を楽しめます。',
     nodes: [
+      {
+        id: 'note-1',
+        type: 'note',
+        position: { x: 590, y: 380 },
+        params: { color: 2, size: 0 },
+        title: 'Pulsing Techno Pluck',
+        text: 'Clock が ADSR を 124 BPM で刻み続けるパッチ。VCF の CUTOFF や DELAY TIME を動かすと気持ちよく変化します。',
+      },
       {
         id: 'clk-1',
         type: 'clock',
